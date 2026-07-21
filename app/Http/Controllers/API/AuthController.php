@@ -25,11 +25,16 @@ class AuthController extends Controller
         ]);
 
         $patient = Patient::create([
-            'utilisateur_id'       => $utilisateur->id,
+            'utilisateur_id'         => $utilisateur->id,
             'numero_dossier_medical' => rand(100000, 999999),
         ]);
 
         $token = $utilisateur->createToken('medilink')->plainTextToken;
+
+        // ✅ URL complète de la photo
+        if ($utilisateur->photo_profil) {
+            $utilisateur->photo_profil = asset('storage/' . $utilisateur->photo_profil);
+        }
 
         return response()->json([
             'utilisateur' => $utilisateur->load('patient'),
@@ -60,8 +65,15 @@ class AuthController extends Controller
 
         $token = $utilisateur->createToken('medilink')->plainTextToken;
 
+        $utilisateur->load('medecin.specialite', 'medecin.region');
+
+        // ✅ URL complète de la photo
+        if ($utilisateur->photo_profil) {
+            $utilisateur->photo_profil = asset('storage/' . $utilisateur->photo_profil);
+        }
+
         return response()->json([
-            'utilisateur' => $utilisateur->load('medecin.specialite', 'medecin.region'),
+            'utilisateur' => $utilisateur,
             'token'       => $token,
         ], 201);
     }
@@ -85,12 +97,19 @@ class AuthController extends Controller
 
         $relations = match ($utilisateur->role) {
             'medecin' => ['medecin.specialite', 'medecin.region'],
-            'patient' => ['patient.dossierMedical'],
+            'patient' => ['patient'],
             default   => [],
         };
 
+        $utilisateur->load($relations);
+
+        // ✅ URL complète de la photo
+        if ($utilisateur->photo_profil) {
+            $utilisateur->photo_profil = asset('storage/' . $utilisateur->photo_profil);
+        }
+
         return response()->json([
-            'utilisateur' => $utilisateur->load($relations),
+            'utilisateur' => $utilisateur,
             'token'       => $token,
         ]);
     }
@@ -106,12 +125,21 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         $u = $request->user();
+
         $relations = match ($u->role) {
             'medecin' => ['medecin.specialite', 'medecin.region'],
-            'patient' => ['patient.dossierMedical'],
+            'patient' => ['patient'],
             default   => [],
         };
-        return response()->json($u->load($relations));
+
+        $u->load($relations);
+
+        // ✅ URL complète de la photo
+        if ($u->photo_profil) {
+            $u->photo_profil = asset('storage/' . $u->photo_profil);
+        }
+
+        return response()->json($u);
     }
 
     // PUT /api/auth/profile
@@ -133,6 +161,13 @@ class AuthController extends Controller
         }
 
         $u->update($data);
-        return response()->json($u->fresh());
+
+        // ✅ URL complète de la photo
+        $u = $u->fresh();
+        if ($u->photo_profil) {
+            $u->photo_profil = asset('storage/' . $u->photo_profil);
+        }
+
+        return response()->json($u);
     }
 }

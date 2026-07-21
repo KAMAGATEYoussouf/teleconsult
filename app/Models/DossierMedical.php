@@ -15,7 +15,7 @@ class DossierMedical extends Model
         'patient_id', 'antecedents', 'allergies',
         'taille', 'poids', 'groupe_sanguin',
         'maladies_chroniques', 'traitements_en_cours',
-        'derniere_mise_a_jour', 'date_creation',
+        'derniere_mise_a_jour', 'date_creation','donnees_montre',
     ];
 
     protected $casts = [

@@ -22,7 +22,6 @@ class MedecinController extends Controller
         ->where('statut_validation', true)
         ->whereHas('utilisateur', fn($q) => $q->where('statut', 'actif'));
 
-        // Filtres
         if ($request->filled('specialite_id')) {
             $query->where('specialite_id', $request->specialite_id);
         }
@@ -40,6 +39,14 @@ class MedecinController extends Controller
 
         $medecins = $query->paginate(12);
 
+        // ✅ URL complète de la photo pour chaque médecin
+        $medecins->getCollection()->transform(function ($medecin) {
+            if ($medecin->utilisateur?->photo_profil) {
+                $medecin->utilisateur->photo_profil = asset('storage/' . $medecin->utilisateur->photo_profil);
+            }
+            return $medecin;
+        });
+
         return response()->json($medecins);
     }
 
@@ -48,18 +55,22 @@ class MedecinController extends Controller
      */
     public function show(Medecin $medecin): JsonResponse
     {
-        // Vérifier que le médecin est validé et actif
         if (!$medecin->statut_validation || $medecin->utilisateur?->statut !== 'actif') {
             return response()->json(['message' => 'Médecin non disponible'], 404);
         }
 
-        return response()->json(
-            $medecin->load('utilisateur', 'specialite', 'region')
-        );
+        $medecin->load('utilisateur', 'specialite', 'region');
+
+        // ✅ URL complète de la photo
+        if ($medecin->utilisateur?->photo_profil) {
+            $medecin->utilisateur->photo_profil = asset('storage/' . $medecin->utilisateur->photo_profil);
+        }
+
+        return response()->json($medecin);
     }
 
     /**
-     * GET /api/medecin/dashboard — Tableau de bord du médecin connecté
+     * GET /api/medecin/dashboard
      */
     public function dashboard(Request $request): JsonResponse
     {
@@ -104,7 +115,7 @@ class MedecinController extends Controller
     public function updateDisponibilites(Request $request): JsonResponse
     {
         $request->validate([
-            'disponibilites' => 'required|json',   // ou 'string' selon ton format
+            'disponibilites' => 'required|json',
         ]);
 
         $medecin = $request->user()->medecin;
@@ -118,7 +129,7 @@ class MedecinController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'Disponibilités mises à jour avec succès',
+            'message'        => 'Disponibilités mises à jour avec succès',
             'disponibilites' => $medecin->disponibilites
         ]);
     }

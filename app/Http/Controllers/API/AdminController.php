@@ -37,6 +37,14 @@ class AdminController extends Controller
             ->when($request->statut_validation, fn($q) => $q->where('statut_validation', $request->statut_validation))
             ->paginate(20);
 
+        // ✅ URL complète de la photo pour chaque médecin
+        $medecins->getCollection()->transform(function ($medecin) {
+            if ($medecin->utilisateur?->photo_profil) {
+                $medecin->utilisateur->photo_profil = asset('storage/' . $medecin->utilisateur->photo_profil);
+            }
+            return $medecin;
+        });
+
         return response()->json($medecins);
     }
 
@@ -68,6 +76,15 @@ class AdminController extends Controller
     {
         $patients = Patient::with('utilisateur')
             ->paginate(20);
+
+        // ✅ URL complète de la photo pour chaque patient
+        $patients->getCollection()->transform(function ($patient) {
+            if ($patient->utilisateur?->photo_profil) {
+                $patient->utilisateur->photo_profil = asset('storage/' . $patient->utilisateur->photo_profil);
+            }
+            return $patient;
+        });
+
         return response()->json($patients);
     }
 
